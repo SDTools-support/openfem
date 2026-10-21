@@ -73,7 +73,7 @@ elseif comstr(Cam,'constants');[CAM,Cam]=comstr(CAM,10);
 
 integ=varargin{2};constit=varargin{3}; out='empty'; out1=[]; 
 RunOpt.Type='';
-if constit(1)<0|| ...% surface elements - - - - - - - - - - - - - - - - -
+if (~isempty(constit)&&constit(1)<0)|| ...% surface elements - - - - - - - - - - - - - - - - -
    ( length(integ)==5&&integ(4)&&integ(3)/integ(4)==3 )
  st={'quad4','q4p';'tria3','t3p';'tria6','t6p';'quad9','quad9'; ...
      'quadb','q8p'};
@@ -90,7 +90,7 @@ elseif comstr(Cam,'quad4') % constant inits for quad4 - - - - - - -
  RunOpt.Type=@p_shell;
  if length(constit)>2&&constit(3)==4; % MITC4 call
  elseif ~any(integ(3)==[5 6]*double(integ(4)));RunOpt.Type=@p_solid;
- elseif constit(1)==-1&&~strcmp(fe_mat('typep',constit(2)),'p_shell') % redirect
+ elseif ~isempty(constit)&&constit(1)==-1&&~strcmp(fe_mat('typep',constit(2)),'p_shell') % redirect
    RunOpt.Type=fe_mat('typep',constit(2));
  else
    [out,i2]=p_shell('const',integrules('q4q',109),varargin{2:end});
@@ -1628,7 +1628,7 @@ elseif comstr(Cam,'mooney');error('use elem0(''@EnHeart'')');
 
 %% #end ------------------------------------------------------------------------
 elseif comstr(Cam,'cvs')
-    out='$Revision: 1.286 $  $Date: 2026/03/26 07:27:27 $'; return;
+    out='$Revision: 1.287 $  $Date: 2026/10/16 15:27:48 $'; return;
 elseif comstr(Cam,'@');out=eval(CAM);
 else; error('''%s'' not supported',CAM);
 end

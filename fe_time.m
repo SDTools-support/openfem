@@ -76,7 +76,7 @@ if ischar(varargin{1})
  if comstr(Cam,'newmark')    
    opt.Method='Newmark'; [CAM,Cam]=comstr(CAM,8);
  elseif comstr(Cam,'cvs');
-  out='$Revision: 1.374 $  $Date: 2026/10/01 15:11:20 $';return;
+  out='$Revision: 1.375 $  $Date: 2026/10/16 15:27:26 $';return;
  elseif comstr(Cam,'nlnewmark') 
    opt.Method='NLnewmark'; [CAM,Cam]=comstr(CAM,10);
  elseif comstr(Cam,'hht');
@@ -1037,6 +1037,7 @@ function [u,v,a,ki,opt] = ...
    if opt.nf<10*eps; opt.nf=1;end
  elseif isempty(r); eval(opt.Residual); % if IterInit has residual do it once
  end % default init of residual
+ %if opt.Tol; if norm(r)/opt.nf<opt.Tol; eval(opt.IterEnd); return; end; end
  ite=0;opt1=opt.Opt;r2=0;r3=0;
  while(1)
 

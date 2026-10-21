@@ -200,11 +200,10 @@ RunOpt.Silent=strcmp(Cam(end),';');
 if RunOpt.Silent; CAM(end)='';Cam(end)=''; RunOpt.Silent=RunOpt.Silent&&~sp_util('diag'); end
 [CAM,Cam] = comstr(CAM,5);
 [CAM,Cam,RunOpt.noorig]=comstr('noori',[-25 3],CAM,Cam); 
+[CAM,Cam,RunOpt.KeepTest]=comstr('keeptest',[-25 3],CAM,Cam); 
 
 model=varargin{carg};carg=carg+1;
 el0=varargin{carg};carg=carg+1; 
-i1=strfind(Cam,'keeptest'); 
-if ~isempty(i1); RunOpt.KeepTest=1;else;RunOpt.KeepTest=0;end
 RunOpt.EGID=[];i1=strfind(Cam,'-egid');
 if ~isempty(i1)
  [RunOpt.EGID,i2,i3,i4]=sscanf(CAM(i1+5:end),'%i',1);
@@ -322,9 +321,9 @@ end
 
 elt=el0.Elt;
 i4=size(FEelt,1);
-if i4&&isempty(strfind(Cam,'keeptest'));
+if i4&&~RunOpt.KeepTest;
  FEelt=feutil('removeelt EGID -1',FEnode,FEelt);
- if size(FEelt,1)~=i4
+ if size(FEelt,1)~=i4&&~Silent
     sdtw('_nb','Removed test wire-frame element groups');
  end
 end
@@ -6439,34 +6438,35 @@ elseif comstr(Cam,'rev');  [CAM,Cam] = comstr(CAM,4);
  RunOpt.opt0=opt;
  for jGroup=1:nGroup
   [ElemF,opt1,ElemP]= feutil('getelemf',FEel0(EGroup(jGroup),:),jGroup);
+  if ~isempty(opt1)&&opt1(1)<0;opt1=[0 opt1];else;opt1=[];end
   cEGI = EGroup(jGroup)+1:EGroup(jGroup+1)-1;
   ind=RunOpt.ind0;i7=RunOpt.i7;opt=RunOpt.opt0;
   
   if     strcmp(ElemP,'beam1')||strcmp(ElemP,'bar1') 
-     iNode=[1 2];elt(size(elt,1)+1,1:6)=[Inf abs('quad4')]; %#ok<AGROW>
+     iNode=[1 2];elt(size(elt,1)+1,1:6+length(opt1))=[Inf abs('quad4') opt1]; %#ok<AGROW>
      cEGI(~all(FEel0(cEGI,iNode),2))=[];if isempty(cEGI); continue;end
      r1=FEel0(cEGI,[3:4]);
   % transition ring using tria6
   elseif     strcmp(ElemP,'beam3') &&strcmp(RunOpt.type,'trans');
-     iNode=[1 2 3];elt(size(elt,1)+1,1:6)=[Inf abs('tria6')]; %#ok<AGROW>
+     iNode=[1 2 3];elt(size(elt,1)+1,1:6+length(opt1))=[Inf abs('tria6') opt1]; %#ok<AGROW>
      ind=sort([ind ind(1:end-1)+diff(ind)/2]);
      i7=[i7(:) i7(:)+[diff(i7(:))/2;0]]';i7=i7(:);i7=i7(1:end-1)';
      opt(6:9)=opt(6:9)/2;opt(1)=opt(1)*2;
      if size(FEel0,2)<10; FEel0(1,10)=0;end;r1=FEel0(cEGI,[4:5]);
   elseif     strcmp(ElemP,'beam3') &&strcmp(RunOpt.type,'tria');
-     iNode=[1 2 3];elt(size(elt,1)+1,1:6)=[Inf abs('tria6')]; %#ok<AGROW>
+     iNode=[1 2 3];elt(size(elt,1)+1,1:6+length(opt1))=[Inf abs('tria6') opt1]; %#ok<AGROW>
      ind=sort([ind ind(1:end-1)+diff(ind)/2]);
      i7=[i7(:) i7(:)+[diff(i7(:))/2;0]]';i7=i7(:);i7=i7(1:end-1)';
      opt(1)=opt(1)*2;%opt(6:9)=opt(6:9)/2;
      if size(FEel0,2)<10; FEel0(1,10)=0;end;r1=FEel0(cEGI,[4:5]);
   elseif     strcmp(ElemP,'beam3') 
-     iNode=[1 2 3];elt(size(elt,1)+1,1:6)=[Inf abs('quadb')]; %#ok<AGROW>
+     iNode=[1 2 3];elt(size(elt,1)+1,1:6+length(opt1))=[Inf abs('quadb') opt1]; %#ok<AGROW>
      ind=sort([ind ind(1:end-1)+diff(ind)/2]);
      i7=[i7(:) i7(:)+[diff(i7(:))/2;0]]';i7=i7(:);i7=i7(1:end-1)';
      opt(1)=opt(1)*2;%opt(6:9)=opt(6:9)/2;
      if size(FEel0,2)<10; FEel0(1,10)=0;end;r1=FEel0(cEGI,[4:5]);
   elseif     strcmp(ElemP,'mass1') 
-     iNode=[1];elt(size(elt,1)+1,1:6)=[Inf abs('beam1')]; %#ok<AGROW>
+     iNode=[1];elt(size(elt,1)+1,1:6+length(opt1))=[Inf abs('beam1') opt1]; %#ok<AGROW>
      if strcmpi(ElemF,'node1') % extrude using matid/proid 
       r1=FEel0(cEGI,2:3);  
      elseif strcmpi(ElemF,'mass2')&&size(FEel0,2)>14
@@ -6475,11 +6475,11 @@ elseif comstr(Cam,'rev');  [CAM,Cam] = comstr(CAM,4);
       r1=ones(length(cEGI),1)*[1 1];% default matid 1
      end
   elseif strcmp(ElemP,'tria3') 
-     iNode=[1:3];elt(size(elt,1)+1,1:7)=[Inf abs('penta6')]; %#ok<AGROW>
+     iNode=[1:3];elt(size(elt,1)+1,1:7+length(opt1))=[Inf abs('penta6') opt1]; %#ok<AGROW>
      r1=FEel0(cEGI,4:5);
   elseif strcmp(ElemP,'tria6') 
 
-     iNode=[1:6];elt(size(elt,1)+1,1:8)=[Inf abs('penta15')]; %#ok<AGROW>
+     iNode=[1:6];elt(size(elt,1)+1,1:8+length(opt1))=[Inf abs('penta15') opt1]; %#ok<AGROW>
      ind=sort([ind ind(1:end-1)+diff(ind)/2]);
      i7=[i7(:) i7(:)+[diff(i7(:))/2;0]]';i7=i7(:);i7=i7(1:end-1)';
      opt(1)=opt(1)*2;%opt(6:9)=opt(6:9)/2; corrected 2009
@@ -6487,10 +6487,10 @@ elseif comstr(Cam,'rev');  [CAM,Cam] = comstr(CAM,4);
      r1=FEel0(cEGI,7:8);
 
   elseif strcmp(ElemP,'quad4')
-     iNode=[1:4];elt(size(elt,1)+1,1:6)=[Inf abs('hexa8')]; %#ok<AGROW>
+     iNode=[1:4];elt(size(elt,1)+1,1:6+length(opt1))=[Inf abs('hexa8') opt1]; %#ok<AGROW>
      r1=FEel0(cEGI,5:6);
   elseif strcmp(ElemP,'quadb')
-     iNode=[1:8];elt(size(elt,1)+1,1:7)=[Inf abs('hexa20')]; %#ok<AGROW>
+     iNode=[1:8];elt(size(elt,1)+1,1:7+length(opt1))=[Inf abs('hexa20') opt1]; %#ok<AGROW>
      ind=sort([ind ind(1:end-1)+diff(ind)/2]);
      i7=[i7(:) i7(:)+[diff(i7(:))/2;0]]';i7=i7(:);i7=i7(1:end-1)';
      opt(1)=opt(1)*2;%opt(6:9)=opt(6:9)/2; corrected 2009
@@ -6498,7 +6498,7 @@ elseif comstr(Cam,'rev');  [CAM,Cam] = comstr(CAM,4);
      r1=FEel0(cEGI,9:10);
   elseif strcmp(ElemP,'quad9'); iNode=[1:4];
      sdtw('_nb','quad9 extruded into hexa8');
-     iNode=[1:4];elt(size(elt,1)+1,1:6)=[Inf abs('hexa8')]; %#ok<AGROW>
+     iNode=[1:4];elt(size(elt,1)+1,1:6+length(opt1))=[Inf abs('hexa8') opt1]; %#ok<AGROW>
      r1=FEel0(cEGI,10:11);
   else;                    error([ElemP ' not supported by Rev']);
   end
@@ -7164,7 +7164,7 @@ elseif comstr(Cam,'unjoin'); [CAM,Cam] = comstr(CAM,7);
 %% #CVS ----------------------------------------------------------------------
 elseif comstr(Cam,'cvs')
 
- out='$Revision: 1.840 $  $Date: 2026/10/12 12:08:32 $';
+ out='$Revision: 1.841 $  $Date: 2026/10/15 14:41:14 $';
 
 elseif comstr(Cam,'@'); out=eval(CAM);
  

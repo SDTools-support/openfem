@@ -170,7 +170,7 @@ elseif comstr(varargin{1},'init')
  o1=stack_set(model,'case',CaseName,Case);
 
 elseif comstr(varargin{1},'cvs')
- o1='$Revision: 1.186 $  $Date: 2026/05/29 17:01:49 $'; return;
+ o1='$Revision: 1.187 $  $Date: 2026/10/15 11:44:54 $'; return;
 elseif comstr(varargin{1},'@');o1=eval(varargin{1});
 else;error('%s unknown',CAM);
 end
@@ -390,7 +390,11 @@ case 'dofset' % #dofset -2
  elseif isfield(Case,'TIn') && size(model.DOF,1)==size(Case.TIn,1)
   b1=spalloc(length(model.DOF),0,1); 
   for j2=1:length(model.K)
-   k1=model.K{j2}; if isa(k1,'v_handle'); k1=k1.GetData; end
+   k1=model.K{j2}; 
+   if isa(k1,'v_handle'); k1=k1.GetData; 
+   elseif isstruct(k1)
+    if isfield(k1,'K'); k1=k1.K; else; k1=spalloc(length(model.DOF),length(model.DOF),0); end
+   end
    try; r2=k1*Case.TIn; 
    catch;eval('r2=feutilb(''a*b'',k1,Case.TIn);')
    end
