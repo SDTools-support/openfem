@@ -136,21 +136,23 @@ if comstr(Cam,'gen'); [CAM,Cam] = comstr(CAM,4);
    
   elseif strcmpi(R1.shape,'cyl');
    %% #Cyl -2
-   % plane: nx*(x-xp) + ny*(y-yp) + nz*(z-zp)
-   % axis: |CM x n| - R
-   xx=x-R1.xc;yy=y-R1.yc;zz=z-R1.zc;
-   xc=[R1.xc;R1.yc;R1.zc]*[1 1]+[R1.nx;R1.ny;R1.nz]*[R1.z0 R1.z1];
+   % % plane: nx*(x-xp) + ny*(y-yp) + nz*(z-zp)
+   % % axis: |CM x n| - R
+   % xx=x-R1.xc;yy=y-R1.yc;zz=z-R1.zc;
+   % xc=[R1.xc;R1.yc;R1.zc]*[1 1]+[R1.nx;R1.ny;R1.nz]*[R1.z0 R1.z1];
+   % 
+   % phi1= R1.rc - sqrt( (yy.*R1.nz-zz.*R1.ny).^2 + (zz.*R1.nx-xx.*R1.nz).^2 ...
+   %  + (xx.*R1.ny-yy.*R1.nx).^2 ) ; %lateral surface
+   % phi2=R1.nx*(x-xc(1,1))+R1.ny*(y-xc(2,1))+R1.nz*(z-xc(3,1));%bottom (z0)
+   % phi3=-(R1.nx*(x-xc(1,2))+R1.ny*(y-xc(2,2))+R1.nz*(z-xc(3,2)));%top (z1)
+   % out=min([phi1,phi2,phi3],[],2);
+   % 
+   % if isfield(R1,'toAxis')&&R1.toAxis % keep score as distance to axis signed by being inside cyl
+   %  out=abs(phi1).*sign(out);
+   % end
    
-   phi1= R1.rc - sqrt( (yy.*R1.nz-zz.*R1.ny).^2 + (zz.*R1.nx-xx.*R1.nz).^2 ...
-    + (xx.*R1.ny-yy.*R1.nx).^2 ) ; %lateral surface
-   phi2=R1.nx*(x-xc(1,1))+R1.ny*(y-xc(2,1))+R1.nz*(z-xc(3,1));%bottom (z0)
-   phi3=-(R1.nx*(x-xc(1,2))+R1.ny*(y-xc(2,2))+R1.nz*(z-xc(3,2)));%top (z1)
-   out=min([phi1,phi2,phi3],[],2);
-   
-   if isfield(R1,'toAxis')&&R1.toAxis % keep score as distance to axis signed by being inside cyl
-    out=abs(phi1).*sign(out);
-   end
-   
+   out=dToCyl([x y z],R1);
+
   elseif strcmpi(R1.shape,'cyla');
    %% #CylA: angular position (degrees) with respect to a cylinder -2
    x=x-R1.xc;y=y-R1.yc;z=z-R1.zc;
@@ -2311,7 +2313,7 @@ elseif comstr(Cam,'init')
 
  %% #CVS ----------------------------------------------------------------------
 elseif comstr(Cam,'cvs')
- out='$Revision: 1.266 $  $Date: 2026/10/01 15:09:59 $';
+ out='$Revision: 1.267 $  $Date: 2026/12/01 18:26:27 $';
 elseif comstr(Cam,'@'); out=eval(CAM);
  %% ------------------------------------------------------------------------
 elseif comstr(Cam,'pcin');
@@ -2398,6 +2400,41 @@ if ischar(xyz)
 end
 
 out= R1.rc - sqrt( (xyz(:,1)-R1.xc).^2 + (xyz(:,2)-R1.yc).^2 ) ;
+out(abs(out)<sp_util('epsl'))=0;
+%out=struct('DOF',model.Node(:,1)+.98,'def',out);
+end
+
+function out=dToCyl(xyz,R1,model)
+%% #dToCyl: cylinder
+if isstruct(xyz);a=xyz;xyz=R1;R1=a;end
+if ischar(xyz)
+ if strcmpi(xyz,'init')
+  out=R1; 
+ elseif strcmpi(xyz,'ro');out=R1;
+ else; error('%s unknown',xyz);
+ end
+ return
+end
+
+
+% Project on local basis
+vloc=(xyz-[R1.xc R1.yc R1.zc])*sp_util('basis',[R1.nx R1.ny R1.nz],[1 1 1]);
+% distance in plane
+rd=sqrt(vloc(:,2).^2+vloc(:,3).^2);
+% distance to origin along axis
+zd=vloc(:,1);
+
+phi1=R1.rc-rd;
+phi2=R1.z0-vloc(:,1);
+phi3=R1.z1-vloc(:,1);
+
+out=min([phi1,phi2,phi3],[],2);
+if isfield(R1,'toAxis')&&R1.toAxis % keep score as distance to axis signed by being inside cyl
+ out=abs(phi1).*sign(out);
+end
+
+
+
 out(abs(out)<sp_util('epsl'))=0;
 %out=struct('DOF',model.Node(:,1)+.98,'def',out);
 end

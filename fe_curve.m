@@ -210,7 +210,7 @@ elseif comstr(Cam,'get')
    if comstr(Cam,'new')
     %% #GetIdNew: get an ID not used by curves in model
     r1=stack_get(model,'curve');
-    i1=cell2mat(cellfun(@(x)x.ID,r1(cellfun(@(x)isfield(x,'ID'),r1(:,3)),3),'uni',0));
+    i1=cell2mat(cellfun(@(x)x.ID(:),r1(cellfun(@(x)isfield(x,'ID')&&~isempty(x.ID),r1(:,3)),3),'uni',0));
     if isempty(i1); out=1; else; out=max(i1+1); end
     
    else
@@ -220,7 +220,7 @@ elseif comstr(Cam,'get')
     elseif isempty(model); error('You must give a model'); end %xxx
     if isempty(i1); error('ID not provided'); end
     [out,i2]=stack_get(model,'curve');
-    out=out(cellfun(@(x)isfield(x,'ID')&&any(x.ID==i1),out(:,3)),:);
+    out=out(cellfun(@(x)isfield(x,'ID')&&~isempty(x.ID)&&any(x.ID(:)==i1),out(:,3)),:);
     out1=out(:,2); out=out(:,3); 
     if isscalar(out); out=out{1}; out1=out1{1}; end
    
@@ -2153,7 +2153,7 @@ elseif comstr(Cam,'list'); % 'list'  - - - - - - - - - - - - - - -
  end
 %% #End -----------------------------------------------------------------
 elseif comstr(Cam,'cvs')  
-  out='$Revision: 1.272 $  $Date: 2026/07/24 06:42:10 $';
+  out='$Revision: 1.273 $  $Date: 2026/12/01 18:26:16 $';
 %---------------------------------------------------------------
 elseif comstr(Cam,'@'); out=eval(CAM);  
 else;error('''%s'' is not a known command',CAM);    

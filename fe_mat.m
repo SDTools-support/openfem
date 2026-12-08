@@ -39,7 +39,7 @@ function [o1,o2,o3,o4,o5]=fe_mat(varargin)
 %       All Rights Reserved.
 
 if comstr(varargin{1},'cvs')
- o1='$Revision: 1.252 $  $Date: 2026/07/24 00:14:25 $'; return;
+ o1='$Revision: 1.253 $  $Date: 2026/11/16 13:54:11 $'; return;
 end
 %#ok<*NASGU,*ASGLU,*NOSEM>
 if nargin==0; help fe_mat;return; end
@@ -386,6 +386,17 @@ elseif comstr(Cam,'get');  [CAM,Cam]=comstr(CAM,4);
       if isKey(RO.(st1),'MatDb');matM=RO.(st1);matM=matM('MatDb');
       else;matM=vhandle.nmap; % 
       end 
+      if isfield(RO,'repMat')
+       [~,st]=sdtm.urnPar(RO.repMat,'{}{}');st=st.Other;
+       i1=strcmpi(RO.PrePl(1,:),'pl');if nnz(i1)==0;i1=size(RO.PrePl,2)+1;end
+       RO.PrePl(1,i1)={'pl'};
+       for j2=1:length(st)
+        st2=regexp(st{j2},'([^<]*)<(.*)','tokens');st2=st2{1};
+        pl=matM(st2{2});
+        if isfield(model,'unit');pl=fe_mat(['convert' model.unit],pl); end
+        RO.PrePl{strcmpi(RO.PrePl(:,1),st2{1}),i1}=pl;
+       end
+      end
        if ~isfield(model,'pl');model.pl=[];end
        if size(RO.PrePl,1)==1; error('Expecting header row');end
        st1=RO.PrePl(:,1); 
@@ -394,7 +405,8 @@ elseif comstr(Cam,'get');  [CAM,Cam]=comstr(CAM,4);
        end
       for j2=2:size(RO.PrePl,1)
         ev2=vhandle.tab.getValEvt(RO.PrePl,j2);
-        if isKey(matM,ev2.name)
+        if isfield(ev2,'pl')&&length(ev2.pl)>1; % Allow repMat='{Pad<PadOrtho}'
+        elseif isKey(matM,ev2.name)
          ev2.pl=matM(ev2.name);
         end
         if ~isfield(ev2,'MatId');

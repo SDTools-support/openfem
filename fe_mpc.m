@@ -36,7 +36,7 @@ function [out,out1]=fe_mpc(varargin)
 model=varargin{1};carg=2;
 if ~ischar(model)
 elseif comstr(varargin{1},'cvs')
- out='$Revision: 1.142 $  $Date: 2026/10/06 18:25:17 $'; return;
+ out='$Revision: 1.143 $  $Date: 2026/11/26 16:23:34 $'; return;
 elseif comstr(lower(varargin{1}),'fixrbe3')
   %% #fixRBE3 ----------------------------------------------------------------
  r1=varargin{2};
@@ -46,8 +46,10 @@ elseif comstr(lower(varargin{1}),'fixrbe3')
  %  Rbe3ID NodeIdSlave DofSlave Weight NodeId1 NodeId2 ...
  if isfield(r1,'Elt')&&isfield(r1,'Stack')
   model=r1;[Case,CaseName]=fe_case(model,'getcase');
+  if ~isempty(Case.Stack)
   for j1=find(strcmpi(Case.Stack(:,1),'rbe3'))'
     Case.Stack{j1,3}=fe_mpc(varargin{1},Case.Stack{j1,3},model);
+  end
   end
   out=stack_set(model,'case',CaseName,Case);
   return;
